@@ -6,7 +6,7 @@ It was coursework at the University of Algarve in 2024. The project is finished 
 
 ## Results
 
-All times are in seconds and lower is better. Each is the average of 30 runs, and covers the multiplication only, without reading, writing or copying data. For MPI and hybrid runs it is also averaged across the processes.
+All times are in seconds and lower is better. Each is the average of 30 runs, and covers the multiplication only, without reading, writing or copying data. MPI and hybrid rows show the slowest process, because the work is only finished when every process is.
 
 ### Handwritten versions
 
@@ -16,8 +16,8 @@ Whole numbers (`int`). The speed-up compares each version with one CPU core at 4
 | --- | --- | ---: | ---: | ---: |
 | [Serial](serial) | 1 CPU core | 43.04 | not measured | 1× |
 | [OpenMP](openmp) | 96 threads, 1 node | 5.54 | 171.61 | 8× |
-| [MPI](mpi) | 192 processes, 2 nodes | 3.97 | 147.41 | 11× |
-| [Hybrid](hybrid) (MPI + OpenMP) | 32 processes × 6 threads, 2 nodes | 3.74 | not measured | 12× |
+| [MPI](mpi) | 192 processes, 2 nodes | 4.21 | 151.56 | 10× |
+| [Hybrid](hybrid) (MPI + OpenMP) | 32 processes × 6 threads, 2 nodes | 4.34 | not measured | 10× |
 | [CUDA](gpu) | 1 NVIDIA T4 | 0.135 | 1.136 | 319× |
 | [CUDA](gpu) | 1 NVIDIA V100 | 0.040 | 0.521 | 1,066× |
 | [CUDA](gpu) | 1 NVIDIA A100 | 0.026 | 0.213 | 1,685× |
@@ -30,26 +30,35 @@ Decimal numbers (`double`), on the same kind of CPU node.
 | --- | --- | ---: | ---: |
 | Handwritten OpenMP | 96 threads, 1 node | 44.83 | 433.29 |
 | OpenBLAS | 96 threads, 1 node | 0.175 | 1.113 |
-| OpenBLAS + MPI | 32 processes × 6 threads, 2 nodes | 0.101 | 0.907 |
+| OpenBLAS + MPI | 32 processes × 6 threads, 2 nodes | 0.102 | 0.923 |
 
 ### What this shows
 
-- **How the code uses memory matters more than how many cores it has.** At 8192 × 8192, OpenBLAS was 389 times faster than the handwritten loops with the same number of threads. The loops read the second matrix column by column, which makes poor use of the CPU cache.
+- **How the code uses each core matters more than how many cores it has.** At 8192 × 8192, OpenBLAS was 389 times faster than the handwritten loops on the same number of cores. It arranges the work around the CPU cache and vector instructions, while the loops read the second matrix column by column.
 - **More cores gave limited returns.** Going from 1 core to 96 threads made the handwritten version only 8 times faster.
-- **A second node helped less than expected.** At 8192 × 8192, doubling the cores with MPI cut the time by only 14%.
-- **GPUs suit this problem very well.** One A100 was about 155 times faster than two full CPU nodes running the handwritten MPI version at 4096 × 4096.
+- **A second node helped less than expected.** At 8192 × 8192, doubling the cores with MPI cut the time by only 12%.
+- **GPUs suit this problem very well.** One A100 was about 165 times faster than two full CPU nodes running the handwritten MPI version at 4096 × 4096.
 
-The CPU nodes have two 48-core AMD EPYC 7643 processors. Full hardware details are in [logs](logs), and the raw timings are in each version's `logs/final` folder.
+The cluster node whose details were saved has two 48-core AMD EPYC 7643 processors. Hardware details are in [logs](logs), and the raw timings are in each version's `logs/final` folder.
 
 ## Known problems with the measurements
 
-Reviewing the project in December 2026 turned up mistakes in some runs. The tables above leave them out, and the original logs are unchanged.
+Reviewing the project in December 2026 turned up mistakes in the original code. The logs are unchanged, and nobody has repeated the measurements since.
+
+**Runs left out of the tables because they are not valid:**
 
 - **The GPU library (cuBLAS) was never measured.** The script built the handwritten version by mistake, so the `4-cudablas-*` logs do not show cuBLAS. The same happened to the serial `blas-*` logs.
-- **The GPU runs with `double` are not valid.** The code reserved half the memory it needed.
-- **GPU tile widths other than 32 are not valid.** The thread layout is fixed at 32 × 32, so the `2-tiled-*` logs cannot be compared.
+- **GPU runs with `double`.** The code reserved half the memory it needed.
+- **GPU tile widths other than 32, and matrices smaller than 32 × 32.** The thread layout was fixed at 32 × 32.
+- **Two T4 GPUs.** The code only ever used one of them.
+- **Times for single processes in the older MPI versions.** Some were stored in the wrong place, so a few are impossible values.
 
-The library scripts, the memory size, the test data generator and the way results are printed have since been fixed. The generator, serial and OpenMP versions were tested again after that. The MPI, hybrid, GPU and library versions were not, because they need the cluster.
+**Limits of the runs in the tables:**
+
+- **The results of the multiplications were not checked.** The test data generator had a bug that could leave stray or missing values in the input files. The amount of work depends on the matrix size and not on the values, so the times still give a fair picture.
+- **Large `int` results do not fit.** From about 8192 × 8192, some sums are too big for a 32-bit whole number.
+
+These mistakes have since been fixed in the code. Every version now gives the same answers as NumPy for matrices up to 512 × 512, tested on one PC with an NVIDIA RTX 5070. The job scripts were tested there too, but not on the cluster itself.
 
 ## Try it
 
