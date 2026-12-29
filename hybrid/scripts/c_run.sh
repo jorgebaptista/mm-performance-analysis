@@ -3,8 +3,8 @@
 # ---------------------------------------------------------------------	#
 #SBATCH -p hpc
 #SBATCH --nodes=2
-#SBATCH --ntasks-per-node=24
-#SBATCH --cpus-per-task=4
+#SBATCH --ntasks-per-node=4
+#SBATCH --cpus-per-task=24
 #SBATCH --time=04:30:00
 #SBATCH --job-name=hyb-dyn-int-24x4x2-15
 #SBATCH --output=../logs/cirrus/%j/%x_%j.out
@@ -95,6 +95,8 @@ run_matrix_multiplication() {
             break
         fi
         echo "Compilation succeeded."
+
+        export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
 
         echo "Running $MULTIPLY_MATRIX_EXE"
         echo "Runs: $NRUNS" | tee -a "$LOG_TIMES"
