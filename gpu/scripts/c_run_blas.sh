@@ -10,8 +10,6 @@
 #SBATCH --time=03:00:00
 #SBATCH --output=../logs/cirrus/%j/%x_%j.out
 #SBATCH --error=../logs/cirrus/%j/%x_%j.err
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=a90113@ualg.pt
 
 # ---------------------------------------------------------------------	#
 echo
@@ -36,7 +34,7 @@ RESULTS_DIR="$LOGS_DIR/results"
 
 GENERATE_MATRIX_SOURCE="../../src/generate_matrix.c"
 GENERATE_MATRIX_EXE="$BIN_DIR/generate_matrix_$SLURM_JOB_ID"
-MULTIPLY_MATRIX_SOURCE="../src/multiply_matrix.cu"
+MULTIPLY_MATRIX_SOURCE="../src/multiply_matrix_cublas.cu"
 LOG_TIMES="$LOGS_DIR/times.log"
 RAND_DATA="random_${MATRIX_TYPE}_matrix_${MAX_P}.bin"
 

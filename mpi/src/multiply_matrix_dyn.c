@@ -50,7 +50,7 @@ void print_matrix(FILE *file, MATRIX_TYPE *C, int n, double *time)
 {
    double start_time = MPI_Wtime();
 
-   const char *format = (sizeof(MATRIX_TYPE) == sizeof(int)) ? "%d " : "%.2f ";
+   const char *format = ((MATRIX_TYPE)0.5 == 0) ? "%d " : "%.2f ";
 
    for (int i = 0; i < n; i++)
    {

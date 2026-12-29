@@ -67,7 +67,7 @@ __global__ void MatMulKernel(Matrix A, Matrix B, Matrix C)
 
 double multiply_matrices(const Matrix A, const Matrix B, Matrix C)
 {
-    size_t size = N * N * sizeof(int);
+    size_t size = N * N * sizeof(MATRIX_TYPE);
     Matrix Ad, Bd, Cd;
     cudaMalloc(&Ad, size);
     cudaMalloc(&Bd, size);
@@ -111,9 +111,9 @@ double read_matrix(FILE *file, Matrix arr, size_t n, size_t start_element)
 {
     gettimeofday(&start, NULL);
 
-    size_t offset = start_element * sizeof(int);
+    size_t offset = start_element * sizeof(MATRIX_TYPE);
     fseek(file, offset, SEEK_SET);
-    fread(arr, sizeof(int), n * n, file);
+    fread(arr, sizeof(MATRIX_TYPE), n * n, file);
 
     gettimeofday(&end, NULL);
     return total_time(start, end);
@@ -123,7 +123,7 @@ double print_matrix(FILE *file, Matrix C, size_t n)
 {
     gettimeofday(&start, NULL);
 
-    const char *format = (sizeof(n) == sizeof(int)) ? "%d " : "%.2f ";
+    const char *format = ((MATRIX_TYPE)0.5 == 0) ? "%d " : "%.2f ";
     for (size_t i = 0; i < n; i++)
     {
         for (size_t j = 0; j < n; j++)

@@ -14,12 +14,19 @@
 #define MATRIX_TYPE int
 #endif
 
+// The values share one block because main writes a whole matrix with a single fwrite
 MATRIX_TYPE **create_matrix(int n)
 {
     MATRIX_TYPE **matrix = (MATRIX_TYPE **)malloc(n * sizeof(MATRIX_TYPE *));
+    MATRIX_TYPE *values = (MATRIX_TYPE *)malloc((size_t)n * n * sizeof(MATRIX_TYPE));
+    if (!matrix || !values)
+    {
+        fprintf(stderr, "Error: Not enough memory for a %dx%d matrix.\n", n, n);
+        exit(1);
+    }
     for (int i = 0; i < n; i++)
     {
-        matrix[i] = (MATRIX_TYPE *)malloc(n * sizeof(MATRIX_TYPE));
+        matrix[i] = values + (size_t)i * n;
     }
     return matrix;
 }
@@ -76,12 +83,9 @@ void init_matrix(MATRIX_TYPE **matrix, int n)
             matrix[i][j] = generate_random_value();
 }
 
-void free_matrix(MATRIX_TYPE **matrix, int n)
+void free_matrix(MATRIX_TYPE **matrix)
 {
-    for (int i = 0; i < n; i++)
-    {
-        free(matrix[i]);
-    }
+    free(matrix[0]);
     free(matrix);
 }
 
@@ -106,8 +110,8 @@ int main(int argc, char const *argv[])
     if (!random_matrix_file)
     {
         fprintf(stderr, "Error: Could not open file %s for writing.\n", rand_matrix_file_name);
-        free_matrix(A, n);
-        free_matrix(B, n);
+        free_matrix(A);
+        free_matrix(B);
         return 1;
     }
     init_matrix(A, n);
@@ -121,8 +125,6 @@ int main(int argc, char const *argv[])
         FILE *diag_matrix_file = fopen(diag_matrix_file_name, "wb");
         if (diag_matrix_file != NULL)
         {
-            A = create_matrix(n);
-            B = create_matrix(n);
             init_diag_matrix(A, n);
             init_diag_matrix(B, n);
             fwrite(A[0], sizeof(MATRIX_TYPE), n * n, diag_matrix_file);
@@ -135,8 +137,8 @@ int main(int argc, char const *argv[])
         }
     }
 
-    free_matrix(A, n);
-    free_matrix(B, n);
+    free_matrix(A);
+    free_matrix(B);
 
     return 0;
 }
