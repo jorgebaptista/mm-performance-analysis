@@ -19,8 +19,9 @@
 #define NRUNS 30
 #endif
 #ifndef MATRIX_TYPE
-#define MATRIX_TYPE int
+#define MATRIX_TYPE double
 #endif
+_Static_assert((MATRIX_TYPE)0.5 != 0, "BLAS only supports float and double");
 
 MATRIX_TYPE A[SIZE][SIZE];
 MATRIX_TYPE B[SIZE][SIZE];
@@ -50,7 +51,7 @@ double print_matrix(FILE *file, MATRIX_TYPE C[SIZE][SIZE], int n)
 {
    gettimeofday(&start, NULL);
 
-   const char *format = (sizeof(MATRIX_TYPE) == sizeof(int)) ? "%d " : "%.2f ";
+   const char *format = ((MATRIX_TYPE)0.5 == 0) ? "%d " : "%.2f ";
 
    for (int i = 0; i < n; i++)
    {
@@ -69,26 +70,25 @@ double multiply_matrices(MATRIX_TYPE A[SIZE][SIZE], MATRIX_TYPE B[SIZE][SIZE], M
 {
    gettimeofday(&start, NULL);
 
-   // todo implement using ints
    if (sizeof(MATRIX_TYPE) == sizeof(double))
    {
       cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
                   n, n, n,
                   1.0,
-                  A[0], n,
-                  B[0], n,
+                  (double *)A[0], n,
+                  (double *)B[0], n,
                   0.0,
-                  C[0], n);
+                  (double *)C[0], n);
    }
    else if (sizeof(MATRIX_TYPE) == sizeof(float))
    {
       cblas_sgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
                   n, n, n,
                   1.0f,
-                  A[0], n,
-                  B[0], n,
+                  (float *)A[0], n,
+                  (float *)B[0], n,
                   0.0f,
-                  C[0], n);
+                  (float *)C[0], n);
    }
 
    gettimeofday(&end, NULL);
@@ -97,12 +97,6 @@ double multiply_matrices(MATRIX_TYPE A[SIZE][SIZE], MATRIX_TYPE B[SIZE][SIZE], M
 
 int main(int argc, char *argv[])
 {
-   if (sizeof(MATRIX_TYPE) != sizeof(float) && sizeof(MATRIX_TYPE) != sizeof(double))
-   {
-      printf("Only float and double types are supported\n");
-      return 1;
-   }
-
    const char *matrix_file_name = argv[1];
    const char *time_log_name = argv[2];
    const char *result_log_name = argv[3];

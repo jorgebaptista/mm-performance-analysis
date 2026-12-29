@@ -42,7 +42,7 @@ echo ""
 
 # Check Connectivity to Remote Server
 REMOTE_SERVER="fct-deei-aval"
-REMOTE_USER="a90113"
+REMOTE_USER="$USER"
 
 echo "=== Latency to Remote Server ==="
 echo "Testing latency to ${REMOTE_SERVER}..."

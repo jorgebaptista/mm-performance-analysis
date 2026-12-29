@@ -5,8 +5,6 @@
 #SBATCH --gres=gpu:a100:1
 #SBATCH --ntasks-per-node=1
 #SBATCH --time=00:01:00
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=a90113@ualg.pt
 #SBATCH --qos=gpuvlabualg
 #SBATCH --job-name=system-specs
 #SBATCH --output=../logs/cirrus_specs.log

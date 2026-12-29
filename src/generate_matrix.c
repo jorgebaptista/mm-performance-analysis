@@ -14,12 +14,19 @@
 #define MATRIX_TYPE int
 #endif
 
+// The values share one block because main writes a whole matrix with a single fwrite
 MATRIX_TYPE **create_matrix(int n)
 {
     MATRIX_TYPE **matrix = (MATRIX_TYPE **)malloc(n * sizeof(MATRIX_TYPE *));
+    MATRIX_TYPE *values = (MATRIX_TYPE *)malloc((size_t)n * n * sizeof(MATRIX_TYPE));
+    if (!matrix || !values)
+    {
+        fprintf(stderr, "Error: Not enough memory for a %dx%d matrix.\n", n, n);
+        exit(1);
+    }
     for (int i = 0; i < n; i++)
     {
-        matrix[i] = (MATRIX_TYPE *)malloc(n * sizeof(MATRIX_TYPE));
+        matrix[i] = values + (size_t)i * n;
     }
     return matrix;
 }
@@ -27,7 +34,7 @@ MATRIX_TYPE **create_matrix(int n)
 // helper func to generate random values
 MATRIX_TYPE generate_random_value()
 {
-    if (sizeof(MATRIX_TYPE) == sizeof(int))
+    if ((MATRIX_TYPE)0.5 == 0)
     {
         return (MATRIX_TYPE)(rand() % 1000); // For integers
     }
@@ -76,12 +83,22 @@ void init_matrix(MATRIX_TYPE **matrix, int n)
             matrix[i][j] = generate_random_value();
 }
 
-void free_matrix(MATRIX_TYPE **matrix, int n)
+// one matrix after the other, without separators
+void write_matrices(FILE *file, const char *name, MATRIX_TYPE **A, MATRIX_TYPE **B, int n)
 {
-    for (int i = 0; i < n; i++)
+    size_t count = (size_t)n * n;
+    int complete = fwrite(A[0], sizeof(MATRIX_TYPE), count, file) == count &&
+                   fwrite(B[0], sizeof(MATRIX_TYPE), count, file) == count;
+    if (fclose(file) != 0 || !complete)
     {
-        free(matrix[i]);
+        fprintf(stderr, "Error: Could not write all values to %s.\n", name);
+        exit(1);
     }
+}
+
+void free_matrix(MATRIX_TYPE **matrix)
+{
+    free(matrix[0]);
     free(matrix);
 }
 
@@ -106,37 +123,32 @@ int main(int argc, char const *argv[])
     if (!random_matrix_file)
     {
         fprintf(stderr, "Error: Could not open file %s for writing.\n", rand_matrix_file_name);
-        free_matrix(A, n);
-        free_matrix(B, n);
+        free_matrix(A);
+        free_matrix(B);
         return 1;
     }
     init_matrix(A, n);
     init_matrix(B, n);
-    fwrite(A[0], sizeof(MATRIX_TYPE), n * n, random_matrix_file);
-    fwrite(B[0], sizeof(MATRIX_TYPE), n * n, random_matrix_file);
-    fclose(random_matrix_file);
+    write_matrices(random_matrix_file, rand_matrix_file_name, A, B, n);
 
     if (diag_matrix_file_name != NULL)
     {
         FILE *diag_matrix_file = fopen(diag_matrix_file_name, "wb");
         if (diag_matrix_file != NULL)
         {
-            A = create_matrix(n);
-            B = create_matrix(n);
             init_diag_matrix(A, n);
             init_diag_matrix(B, n);
-            fwrite(A[0], sizeof(MATRIX_TYPE), n * n, diag_matrix_file);
-            fwrite(B[0], sizeof(MATRIX_TYPE), n * n, diag_matrix_file);
-            fclose(diag_matrix_file);
+            write_matrices(diag_matrix_file, diag_matrix_file_name, A, B, n);
         }
         else
         {
             fprintf(stderr, "Error: Could not open file %s for writing.\n", diag_matrix_file_name);
+            return 1;
         }
     }
 
-    free_matrix(A, n);
-    free_matrix(B, n);
+    free_matrix(A);
+    free_matrix(B);
 
     return 0;
 }

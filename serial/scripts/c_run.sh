@@ -6,8 +6,6 @@
 #SBATCH --nodes=1
 #SBATCH --time=02:30:00
 #SBATCH --qos=cpuvlabualg 
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=a90113@ualg.pt
 #SBATCH --job-name=mm-serial-analysis
 #SBATCH --output=../logs/cirrus/%j/%x_%j.out
 #SBATCH --error=../logs/cirrus/%j/%x_%j.err
@@ -26,6 +24,7 @@ TOTAL_MEM_ALLOC=$((SLURM_JOB_NUM_NODES * SLURM_CPUS_ON_NODE * SLURM_MEM_PER_CPU)
 MATRIX_TYPE=${1:-int}
 MIN_P=${2:-1}
 MAX_P=${3:-10}
+NRUNS=${4:-30}
 
 # ***************************
 BIN_DIR="../bin"
@@ -84,9 +83,9 @@ run_matrix_multiplication() {
         echo "Matrix product from $description:" >>"$LOG_RESULTS"
         echo "------------${size}x${size}-------------" | tee -a "$LOG_TIMES"
 
-        echo "Compiling multiply_matrix.c"
+        echo "Compiling $MULTIPLY_MATRIX_SOURCE"
         rm -f "$MULTIPLY_MATRIX_EXE"
-        gcc -Wall -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE
+        gcc -Wall -O3 -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE -DNRUNS=$NRUNS
         if [ $? -ne 0 ]; then
             echo "Compilation failed."
             break

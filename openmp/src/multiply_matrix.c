@@ -53,7 +53,7 @@ double print_matrix(FILE *file, MATRIX_TYPE C[SIZE][SIZE], int n)
 {
    gettimeofday(&start, NULL);
 
-   const char *format = (sizeof(MATRIX_TYPE) == sizeof(int)) ? "%d " : "%.2f ";
+   const char *format = ((MATRIX_TYPE)0.5 == 0) ? "%d " : "%.2f ";
 
    for (int i = 0; i < n; i++)
    {

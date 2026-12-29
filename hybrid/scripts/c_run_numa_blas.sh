@@ -6,8 +6,6 @@
 #SBATCH --ntasks-per-node=16
 #SBATCH --cpus-per-task=6
 #SBATCH --time=02:00:00
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=a90113@ualg.pt
 #SBATCH --job-name=hyb-dynio-float-numa-blas-2-15
 #SBATCH --output=../logs/cirrus/%j/%x_%j.out
 #SBATCH --error=../logs/cirrus/%j/%x_%j.err
@@ -17,6 +15,7 @@ echo
 echo "=== Environment ==="
 module purge
 module load gcc13/openmpi/4.1.6
+module load gcc11/libs/openblas/0.3.21
 
 # *******Variables***********
 MACHINE=$(hostname)
@@ -89,9 +88,9 @@ run_matrix_multiplication() {
             continue
         fi
 
-        echo "Compiling multiply_matrix.c"
+        echo "Compiling $MULTIPLY_MATRIX_SOURCE"
         rm -f "$MULTIPLY_MATRIX_EXE"
-        mpicc -O3 -fopenmp -Wall -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE -DNRUNS=$NRUNS -DWORKERS=$SLURM_NTASKS -DTHREADS=$THREADS
+        mpicc -O3 -fopenmp -Wall -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE -DNRUNS=$NRUNS -DWORKERS=$SLURM_NTASKS -DTHREADS=$THREADS -lopenblas
         if [ $? -ne 0 ]; then
             echo "Compilation failed."
             break

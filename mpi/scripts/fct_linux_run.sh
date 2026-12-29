@@ -25,7 +25,7 @@ DATA_DIR="../../data"
 LOGS_DIR="../logs/fct-deei-linux/$ID"
 RESULTS_DIR="$LOGS_DIR/results"
 
-AVAL_REMOTE="a90113@fct-deei-aval"
+AVAL_REMOTE="$USER@fct-deei-aval"
 AVAL_WD="$(pwd)"
 AVAL_BIN_DIR="$(dirname "$AVAL_WD")/bin"
 AVAL_DATA_DIR="$(dirname "$AVAL_WD")/../data"
@@ -98,7 +98,7 @@ run_matrix_multiplication() {
         echo "Matrix product from $description:" >>"$LOG_RESULTS"
         echo "------------${size}x${size}-------------" | tee -a "$LOG_TIMES"
 
-        echo "Compiling multiply_matrix.c"
+        echo "Compiling $MULTIPLY_MATRIX_SOURCE"
         rm -f "$MULTIPLY_MATRIX_EXE"
         mpicc -Wall -O3 -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE -DNRUNS=$NRUNS -DWORKERS=$WORKERS
         if [ $? -ne 0 ]; then

@@ -6,8 +6,6 @@
 #SBATCH --ntasks-per-node=96
 #SBATCH --cpus-per-task=1
 #SBATCH --time=04:30:00
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=a90113@ualg.pt
 #SBATCH --job-name=mpi-dynio-int-96x2-15
 #SBATCH --output=../logs/cirrus/%j/%x_%j.out
 #SBATCH --error=../logs/cirrus/%j/%x_%j.err
@@ -89,7 +87,7 @@ run_matrix_multiplication() {
             continue
         fi
 
-        echo "Compiling multiply_matrix.c"
+        echo "Compiling $MULTIPLY_MATRIX_SOURCE"
         rm -f "$MULTIPLY_MATRIX_EXE"
         mpicc -Wall -O3 -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE -DNRUNS=$NRUNS -DWORKERS=$SLURM_NTASKS
         if [ $? -ne 0 ]; then

@@ -17,6 +17,10 @@
 #ifndef TILE_WIDTH
 #define TILE_WIDTH 32
 #endif
+#if TILE_WIDTH > 32
+#error "TILE_WIDTH can be at most 32, because a block has at most 1024 threads"
+#endif
+static_assert(SIZE % TILE_WIDTH == 0, "SIZE must be a multiple of TILE_WIDTH");
 
 typedef MATRIX_TYPE *Matrix;
 const size_t N = SIZE;
@@ -24,14 +28,18 @@ double MULT_TIMES[NRUNS];
 struct timeval start, end;
 
 // CUDA API error checking macro
-#define cudaCheck(error)                     \
-    if (error != cudaSuccess)                \
-    {                                        \
-        printf("Fatal error: %s at %s:%d\n", \
-               cudaGetErrorString(error),    \
-               __FILE__, __LINE__);          \
-        exit(1);                             \
-    }
+#define cudaCheck(call)                          \
+    do                                           \
+    {                                            \
+        cudaError_t error = (call);              \
+        if (error != cudaSuccess)                \
+        {                                        \
+            printf("Fatal error: %s at %s:%d\n", \
+                   cudaGetErrorString(error),    \
+                   __FILE__, __LINE__);          \
+            exit(1);                             \
+        }                                        \
+    } while (0)
 
 // todo why isnt matrix A and B const anymore?
 __global__ void MatMulKernel(Matrix A, Matrix B, Matrix C)
@@ -67,17 +75,17 @@ __global__ void MatMulKernel(Matrix A, Matrix B, Matrix C)
 
 double multiply_matrices(const Matrix A, const Matrix B, Matrix C)
 {
-    size_t size = N * N * sizeof(int);
+    size_t size = N * N * sizeof(MATRIX_TYPE);
     Matrix Ad, Bd, Cd;
-    cudaMalloc(&Ad, size);
-    cudaMalloc(&Bd, size);
-    cudaMalloc(&Cd, size);
+    cudaCheck(cudaMalloc(&Ad, size));
+    cudaCheck(cudaMalloc(&Bd, size));
+    cudaCheck(cudaMalloc(&Cd, size));
 
     cudaMemcpy(Ad, A, size, cudaMemcpyHostToDevice);
     cudaMemcpy(Bd, B, size, cudaMemcpyHostToDevice);
 
-    dim3 dBlock(32, 32);
-    dim3 dGrid(N / 32, N / 32);
+    dim3 dBlock(TILE_WIDTH, TILE_WIDTH);
+    dim3 dGrid(N / TILE_WIDTH, N / TILE_WIDTH);
 
     cudaEvent_t startEvent, stopEvent;
     cudaEventCreate(&startEvent);
@@ -85,6 +93,7 @@ double multiply_matrices(const Matrix A, const Matrix B, Matrix C)
 
     cudaEventRecord(startEvent, 0);
     MatMulKernel<<<dGrid, dBlock>>>(Ad, Bd, Cd);
+    cudaCheck(cudaGetLastError());
     cudaEventRecord(stopEvent, 0);
     cudaEventSynchronize(stopEvent);
 
@@ -111,9 +120,9 @@ double read_matrix(FILE *file, Matrix arr, size_t n, size_t start_element)
 {
     gettimeofday(&start, NULL);
 
-    size_t offset = start_element * sizeof(int);
+    size_t offset = start_element * sizeof(MATRIX_TYPE);
     fseek(file, offset, SEEK_SET);
-    fread(arr, sizeof(int), n * n, file);
+    fread(arr, sizeof(MATRIX_TYPE), n * n, file);
 
     gettimeofday(&end, NULL);
     return total_time(start, end);
@@ -123,7 +132,7 @@ double print_matrix(FILE *file, Matrix C, size_t n)
 {
     gettimeofday(&start, NULL);
 
-    const char *format = (sizeof(n) == sizeof(int)) ? "%d " : "%.2f ";
+    const char *format = ((MATRIX_TYPE)0.5 == 0) ? "%d " : "%.2f ";
     for (size_t i = 0; i < n; i++)
     {
         for (size_t j = 0; j < n; j++)
@@ -151,7 +160,7 @@ int main(int argc, char *argv[])
     C = (MATRIX_TYPE *)malloc(N * N * sizeof(MATRIX_TYPE));
 
     FILE *matrix_file = fopen(matrix_file_name, "rb");
-    read_time = read_matrix(matrix_file, A, N, 0) + read_matrix(matrix_file, B, N, N * N);
+    read_time = read_matrix(matrix_file, A, N, 0) + read_matrix(matrix_file, B, N, (size_t)MAX_SIZE * MAX_SIZE);
     fclose(matrix_file);
 
     for (int i = 0; i <= NRUNS; i++)

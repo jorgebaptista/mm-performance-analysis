@@ -12,8 +12,9 @@
 #define NRUNS 30
 #endif
 #ifndef MATRIX_TYPE
-#define MATRIX_TYPE int
+#define MATRIX_TYPE double
 #endif
+static_assert((MATRIX_TYPE)0.5 != 0, "cuBLAS only supports float and double");
 
 typedef MATRIX_TYPE *Matrix;
 const size_t N = SIZE;
@@ -21,28 +22,29 @@ double MULT_TIMES[NRUNS];
 struct timeval start, end;
 
 // CUDA API error checking macro
-#define cudaCheck(error)                     \
-    if (error != cudaSuccess)                \
-    {                                        \
-        printf("Fatal error: %s at %s:%d\n", \
-               cudaGetErrorString(error),    \
-               __FILE__, __LINE__);          \
-        exit(1);                             \
-    }
+#define cudaCheck(call)                          \
+    do                                           \
+    {                                            \
+        cudaError_t error = (call);              \
+        if (error != cudaSuccess)                \
+        {                                        \
+            printf("Fatal error: %s at %s:%d\n", \
+                   cudaGetErrorString(error),    \
+                   __FILE__, __LINE__);          \
+            exit(1);                             \
+        }                                        \
+    } while (0)
 
 double multiply_matrices(const Matrix A, const Matrix B, Matrix C, cublasHandle_t handle)
 {
-    size_t size = N * N * sizeof(int);
+    size_t size = N * N * sizeof(MATRIX_TYPE);
     Matrix Ad, Bd, Cd;
-    cudaMalloc(&Ad, size);
-    cudaMalloc(&Bd, size);
-    cudaMalloc(&Cd, size);
+    cudaCheck(cudaMalloc(&Ad, size));
+    cudaCheck(cudaMalloc(&Bd, size));
+    cudaCheck(cudaMalloc(&Cd, size));
 
     cudaMemcpy(Ad, A, size, cudaMemcpyHostToDevice);
     cudaMemcpy(Bd, B, size, cudaMemcpyHostToDevice);
-
-    dim3 dBlock(32, 32);
-    dim3 dGrid(N / 32, N / 32);
 
     cudaEvent_t startEvent, stopEvent;
     cudaEventCreate(&startEvent);
@@ -52,16 +54,17 @@ double multiply_matrices(const Matrix A, const Matrix B, Matrix C, cublasHandle_
     const MATRIX_TYPE alpha = 1.0;
     const MATRIX_TYPE beta = 0.0;
 
+    // cuBLAS stores matrices by column and this code by row, so B * A there is A * B here
     if (sizeof(MATRIX_TYPE) == sizeof(double))
     {
         // Double precision
         cublasStatus_t stat = cublasDgemm(
             handle,
-            CUBLAS_OP_T, CUBLAS_OP_T,
+            CUBLAS_OP_N, CUBLAS_OP_N,
             N, N, N,
             (const double *)&alpha,
-            (const double *)Ad, N,
             (const double *)Bd, N,
+            (const double *)Ad, N,
             (const double *)&beta,
             (double *)Cd, N);
         if (stat != CUBLAS_STATUS_SUCCESS)
@@ -75,11 +78,11 @@ double multiply_matrices(const Matrix A, const Matrix B, Matrix C, cublasHandle_
         // Single precision
         cublasStatus_t stat = cublasSgemm(
             handle,
-            CUBLAS_OP_T, CUBLAS_OP_T,
+            CUBLAS_OP_N, CUBLAS_OP_N,
             N, N, N,
             (const float *)&alpha,
-            (const float *)Ad, N,
             (const float *)Bd, N,
+            (const float *)Ad, N,
             (const float *)&beta,
             (float *)Cd, N);
         if (stat != CUBLAS_STATUS_SUCCESS)
@@ -120,9 +123,9 @@ double read_matrix(FILE *file, Matrix arr, size_t n, size_t start_element)
 {
     gettimeofday(&start, NULL);
 
-    size_t offset = start_element * sizeof(int);
+    size_t offset = start_element * sizeof(MATRIX_TYPE);
     fseek(file, offset, SEEK_SET);
-    fread(arr, sizeof(int), n * n, file);
+    fread(arr, sizeof(MATRIX_TYPE), n * n, file);
 
     gettimeofday(&end, NULL);
     return total_time(start, end);
@@ -132,7 +135,7 @@ double print_matrix(FILE *file, Matrix C, size_t n)
 {
     gettimeofday(&start, NULL);
 
-    const char *format = (sizeof(n) == sizeof(int)) ? "%d " : "%.2f ";
+    const char *format = ((MATRIX_TYPE)0.5 == 0) ? "%d " : "%.2f ";
     for (size_t i = 0; i < n; i++)
     {
         for (size_t j = 0; j < n; j++)
@@ -160,7 +163,7 @@ int main(int argc, char *argv[])
     C = (MATRIX_TYPE *)malloc(N * N * sizeof(MATRIX_TYPE));
 
     FILE *matrix_file = fopen(matrix_file_name, "rb");
-    read_time = read_matrix(matrix_file, A, N, 0) + read_matrix(matrix_file, B, N, N * N);
+    read_time = read_matrix(matrix_file, A, N, 0) + read_matrix(matrix_file, B, N, (size_t)MAX_SIZE * MAX_SIZE);
     fclose(matrix_file);
 
     // Initialize cublas

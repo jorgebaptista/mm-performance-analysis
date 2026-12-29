@@ -22,8 +22,9 @@
 #define NRUNS 30
 #endif
 #ifndef MATRIX_TYPE
-#define MATRIX_TYPE int
+#define MATRIX_TYPE double
 #endif
+_Static_assert((MATRIX_TYPE)0.5 != 0, "BLAS only supports float and double");
 #ifndef THREADS
 #define THREADS 4
 #endif
@@ -32,7 +33,6 @@ MATRIX_TYPE *A;
 MATRIX_TYPE *B;
 MATRIX_TYPE *C;
 
-double THREAD_TIMES[NRUNS][THREADS];
 struct timeval start, end;
 
 double total_time(struct timeval start, struct timeval end)
@@ -62,7 +62,7 @@ double print_matrix(FILE *file, MATRIX_TYPE *C, int n)
 {
    gettimeofday(&start, NULL);
 
-   const char *format = (sizeof(MATRIX_TYPE) == sizeof(int)) ? "%d " : "%.2f ";
+   const char *format = ((MATRIX_TYPE)0.5 == 0) ? "%d " : "%.2f ";
 
    for (int i = 0; i < n; i++)
    {
@@ -87,10 +87,10 @@ double multiply_matrices(MATRIX_TYPE *A, MATRIX_TYPE *B, MATRIX_TYPE *C, int n, 
       cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
                   n, n, n,
                   1.0,
-                  A, n,
-                  B, n,
+                  (double *)A, n,
+                  (double *)B, n,
                   0.0,
-                  C, n);
+                  (double *)C, n);
    }
    else if (sizeof(MATRIX_TYPE) == sizeof(float))
    {
@@ -112,8 +112,7 @@ int main(int argc, char *argv[])
    const char *time_log_name = argv[2];
    const char *result_log_name = argv[3];
 
-   double read_time = 0.0, write_time = 0.0, avg_multi_times = 0.0,
-          avg_thread_times[THREADS] = {0.0};
+   double read_time = 0.0, write_time = 0.0, avg_multi_times = 0.0;
 
    omp_set_num_threads(THREADS);
    openblas_set_num_threads(THREADS);
@@ -139,18 +138,10 @@ int main(int argc, char *argv[])
    fclose(result_log);
 
    // Calculate average times
-   for (int i = 0; i < NRUNS; i++)
-      for (int j = 0; j < THREADS; j++)
-         avg_thread_times[j] += THREAD_TIMES[i][j];
-
    avg_multi_times /= NRUNS;
-   for (int i = 0; i < THREADS; i++)
-      avg_thread_times[i] /= NRUNS;
 
    FILE *time_log = fopen(time_log_name, "a");
    fprintf(time_log, "Read time: %.8f seconds\nWrite time: %.8f seconds\nMultiplication time (avg): %.8f seconds\n", read_time, write_time, avg_multi_times);
-   for (int i = 0; i < THREADS; i++)
-      fprintf(time_log, "Thread %d time (avg): %.8f seconds\n", i, avg_thread_times[i]);
    fclose(time_log);
 
    free(A);

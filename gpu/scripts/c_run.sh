@@ -10,8 +10,6 @@
 #SBATCH --time=03:00:00
 #SBATCH --output=../logs/cirrus/%j/%x_%j.out
 #SBATCH --error=../logs/cirrus/%j/%x_%j.err
-#SBATCH --mail-type=ALL
-#SBATCH --mail-user=a90113@ualg.pt
 
 # ---------------------------------------------------------------------	#
 echo
@@ -82,12 +80,17 @@ run_matrix_multiplication() {
     for ((power = MIN_P; power <= MAX_P; power++)); do
         size=$((2 ** power))
 
+        if [ $size -lt $TILE_WIDTH ]; then
+            echo "Skipping ${size}x${size}, it is smaller than one tile."
+            continue
+        fi
+
         MULTIPLY_MATRIX_EXE="$BIN_DIR/multiply_matrix_${size}x${size}_$SLURM_JOB_ID"
         LOG_RESULTS="$RESULTS_DIR/${size}x${size}_results.log"
         echo "Matrix product from $description:" >>"$LOG_RESULTS"
         echo "------------${size}x${size}-------------" | tee -a "$LOG_TIMES"
 
-        echo "Compiling multiply_matrix.c"
+        echo "Compiling $MULTIPLY_MATRIX_SOURCE"
         rm -f "$MULTIPLY_MATRIX_EXE"
         nvcc -O3 -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE -DNRUNS=$NRUNS -DTILE_WIDTH=$TILE_WIDTH
         if [ $? -ne 0 ]; then
