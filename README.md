@@ -55,10 +55,10 @@ Reviewing the project in December 2026 turned up mistakes in the original code. 
 
 **Limits of the runs in the tables:**
 
-- **The results of the multiplications were not checked.** The test data generator had a bug that could leave stray or missing values in the input files. The amount of work depends on the matrix size and not on the values, so the times still give a fair picture.
-- **Large `int` results do not fit.** From about 8192 × 8192, some sums are too big for a 32-bit whole number.
+- **The results of the multiplications were not checked.** The test data generator had a bug that could leave stray or missing values in the input files. The GPU, MPI and hybrid versions also read the second matrix from the wrong place for all but the largest size. The number of calculations depends only on the matrix size, so the times should still be comparable, but this was not checked.
+- **Large `int` results do not fit.** From about 8192 × 8192, some sums are too big for a 32-bit whole number. This is still the case, so use `double` when the answers matter.
 
-These mistakes have since been fixed in the code. Every version now gives the same answers as NumPy for matrices up to 512 × 512, tested on one PC with an NVIDIA RTX 5070. The job scripts were tested there too, but not on the cluster itself.
+Apart from that size limit, these mistakes have since been fixed in the code. Every version now gives the same answers as NumPy for matrices up to 512 × 512, tested on one PC with an NVIDIA RTX 5070. The job scripts were tested there too, but not on the cluster itself.
 
 ## Try it
 
@@ -78,7 +78,7 @@ Change the size with `-DSIZE` when building the generator, and use the same valu
 The `c_run*.sh` scripts in each `scripts` folder are SLURM jobs for the Cirrus cluster. Run them from inside that folder with the number type, the smallest and largest size as powers of two, and the number of runs:
 
 ```bash
-sbatch c_run.sh int 1 13 30
+sbatch c_run.sh double 5 12 30
 ```
 
 ## Folders
