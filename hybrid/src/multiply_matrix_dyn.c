@@ -78,7 +78,7 @@ int main(int argc, char *argv[])
    MPI_Comm_rank(MPI_COMM_WORLD, &taskid);
    MPI_Comm_size(MPI_COMM_WORLD, &numtasks);
 
-   if (sizeof(MATRIX_TYPE) == sizeof(int))
+   if ((MATRIX_TYPE)0.5 == 0)
    {
       mpi_type = MPI_INT;
    }
@@ -184,7 +184,7 @@ int main(int argc, char *argv[])
          }
 
          if (run > 0)
-            worker_times[run - 1][MASTER] += MPI_Wtime() - master_time;
+            worker_times[run - 1][MASTER] = MPI_Wtime() - master_time;
 
          // receive results from workers. source = worker
          for (int source = 1; source < numtasks; source++)
@@ -192,7 +192,10 @@ int main(int argc, char *argv[])
             MPI_Recv(&offset, 1, MPI_INT, source, FROM_WORKER, MPI_COMM_WORLD, &status);
             MPI_Recv(&rows, 1, MPI_INT, source, FROM_WORKER, MPI_COMM_WORLD, &status);
             MPI_Recv(&C[offset * SIZE], rows * SIZE, mpi_type, source, FROM_WORKER, MPI_COMM_WORLD, &status);
-            MPI_Recv(&worker_times[run - 1][source], 1, MPI_DOUBLE, source, FROM_WORKER, MPI_COMM_WORLD, &status);
+            double worker_time;
+            MPI_Recv(&worker_time, 1, MPI_DOUBLE, source, FROM_WORKER, MPI_COMM_WORLD, &status);
+            if (run > 0) // skip the warm up
+               worker_times[run - 1][source] = worker_time;
          }
 
          if (run > 0)

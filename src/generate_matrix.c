@@ -34,7 +34,7 @@ MATRIX_TYPE **create_matrix(int n)
 // helper func to generate random values
 MATRIX_TYPE generate_random_value()
 {
-    if (sizeof(MATRIX_TYPE) == sizeof(int))
+    if ((MATRIX_TYPE)0.5 == 0)
     {
         return (MATRIX_TYPE)(rand() % 1000); // For integers
     }
@@ -83,6 +83,19 @@ void init_matrix(MATRIX_TYPE **matrix, int n)
             matrix[i][j] = generate_random_value();
 }
 
+// one matrix after the other, without separators
+void write_matrices(FILE *file, const char *name, MATRIX_TYPE **A, MATRIX_TYPE **B, int n)
+{
+    size_t count = (size_t)n * n;
+    int complete = fwrite(A[0], sizeof(MATRIX_TYPE), count, file) == count &&
+                   fwrite(B[0], sizeof(MATRIX_TYPE), count, file) == count;
+    if (fclose(file) != 0 || !complete)
+    {
+        fprintf(stderr, "Error: Could not write all values to %s.\n", name);
+        exit(1);
+    }
+}
+
 void free_matrix(MATRIX_TYPE **matrix)
 {
     free(matrix[0]);
@@ -116,9 +129,7 @@ int main(int argc, char const *argv[])
     }
     init_matrix(A, n);
     init_matrix(B, n);
-    fwrite(A[0], sizeof(MATRIX_TYPE), n * n, random_matrix_file);
-    fwrite(B[0], sizeof(MATRIX_TYPE), n * n, random_matrix_file);
-    fclose(random_matrix_file);
+    write_matrices(random_matrix_file, rand_matrix_file_name, A, B, n);
 
     if (diag_matrix_file_name != NULL)
     {
@@ -127,13 +138,12 @@ int main(int argc, char const *argv[])
         {
             init_diag_matrix(A, n);
             init_diag_matrix(B, n);
-            fwrite(A[0], sizeof(MATRIX_TYPE), n * n, diag_matrix_file);
-            fwrite(B[0], sizeof(MATRIX_TYPE), n * n, diag_matrix_file);
-            fclose(diag_matrix_file);
+            write_matrices(diag_matrix_file, diag_matrix_file_name, A, B, n);
         }
         else
         {
             fprintf(stderr, "Error: Could not open file %s for writing.\n", diag_matrix_file_name);
+            return 1;
         }
     }
 

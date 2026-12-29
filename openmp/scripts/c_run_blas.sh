@@ -87,7 +87,7 @@ run_matrix_multiplication() {
         export OMP_NUM_THREADS=$THREADS
         export OPENBLAS_NUM_THREADS=$THREADS
 
-        echo "Compiling multiply_matrix.c"
+        echo "Compiling $MULTIPLY_MATRIX_SOURCE"
         rm -f "$MULTIPLY_MATRIX_EXE"
         gcc -fopenmp -O3 -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE -DNRUNS=$NRUNS -DTHREADS=$THREADS -lopenblas
         if [ $? -ne 0 ]; then

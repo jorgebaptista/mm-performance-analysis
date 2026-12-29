@@ -48,7 +48,7 @@ int main(int argc, char *argv[])
    MPI_Comm_rank(MPI_COMM_WORLD, &taskid);
    MPI_Comm_size(MPI_COMM_WORLD, &numtasks);
 
-   if (sizeof(MATRIX_TYPE) == sizeof(int))
+   if ((MATRIX_TYPE)0.5 == 0)
    {
       mpi_type = MPI_INT;
    }
@@ -131,7 +131,7 @@ int main(int argc, char *argv[])
       read_time = MPI_Wtime();
       MPI_Offset a_offset = sizeof(MATRIX_TYPE) * offset * SIZE;
       MPI_File_read_at_all(matrix_file, a_offset, A, rows * SIZE, mpi_type, MPI_STATUS_IGNORE);
-      MPI_Offset b_offset = sizeof(MATRIX_TYPE) * SIZE * SIZE;
+      MPI_Offset b_offset = sizeof(MATRIX_TYPE) * MAX_SIZE * MAX_SIZE;
       MPI_File_read_at_all(matrix_file, b_offset, B, SIZE * SIZE, mpi_type, MPI_STATUS_IGNORE);
       read_time = MPI_Wtime() - read_time;
    }
@@ -194,7 +194,7 @@ int main(int argc, char *argv[])
 
    double total_avg_time = 0.0, avg_read_time = 0.0, avg_write_time = 0.0,
           max_read_time = 0.0, max_write_time = 0.0;
-   double avg_multi_times[active_tasks];
+   double avg_multi_times[numtasks];
    MPI_Reduce(&avg_multi_time, &total_avg_time, 1, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
    MPI_Gather(&avg_multi_time, 1, MPI_DOUBLE, avg_multi_times, 1, MPI_DOUBLE, MASTER, MPI_COMM_WORLD);
    MPI_Reduce(&read_time, &avg_read_time, 1, MPI_DOUBLE, MPI_SUM, MASTER, MPI_COMM_WORLD);

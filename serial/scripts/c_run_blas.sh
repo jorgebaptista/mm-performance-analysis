@@ -24,6 +24,7 @@ TOTAL_MEM_ALLOC=$((SLURM_JOB_NUM_NODES * SLURM_CPUS_ON_NODE * SLURM_MEM_PER_CPU)
 MATRIX_TYPE=${1:-float}
 MIN_P=${2:-1}
 MAX_P=${3:-12}
+NRUNS=${4:-30}
 
 # ***************************
 BIN_DIR="../bin"
@@ -82,9 +83,9 @@ run_matrix_multiplication() {
         echo "Matrix product from $description:" >>"$LOG_RESULTS"
         echo "------------${size}x${size}-------------" | tee -a "$LOG_TIMES"
 
-        echo "Compiling multiply_matrix.c"
+        echo "Compiling $MULTIPLY_MATRIX_SOURCE"
         rm -f "$MULTIPLY_MATRIX_EXE"
-        gcc -Wall -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE -lopenblas
+        gcc -Wall -O3 -o "$MULTIPLY_MATRIX_EXE" "$MULTIPLY_MATRIX_SOURCE" -DSIZE=$size -DMAX_SIZE=$((2 ** $MAX_P)) -DMATRIX_TYPE=$MATRIX_TYPE -DNRUNS=$NRUNS -lopenblas
         if [ $? -ne 0 ]; then
             echo "Compilation failed."
             break
@@ -92,6 +93,7 @@ run_matrix_multiplication() {
         echo "Compilation succeeded."
 
         echo "Running $MULTIPLY_MATRIX_EXE"
+        export OPENBLAS_NUM_THREADS=1
         chmod u+x "$MULTIPLY_MATRIX_EXE"
         /usr/bin/time -v -o "$LOG_TIMES" -a ./"$MULTIPLY_MATRIX_EXE" "$input_file" "$LOG_TIMES" "$LOG_RESULTS"
         if [ $? -ne 0 ]; then

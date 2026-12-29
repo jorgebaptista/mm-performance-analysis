@@ -21,8 +21,9 @@
 #define NRUNS 30
 #endif
 #ifndef MATRIX_TYPE
-#define MATRIX_TYPE int
+#define MATRIX_TYPE double
 #endif
+_Static_assert((MATRIX_TYPE)0.5 != 0, "BLAS only supports float and double");
 #ifndef THREADS
 #define THREADS 4
 #endif
@@ -79,10 +80,10 @@ double multiply_matrices(MATRIX_TYPE A[SIZE][SIZE], MATRIX_TYPE B[SIZE][SIZE], M
       cblas_dgemm(CblasRowMajor, CblasNoTrans, CblasNoTrans,
                   n, n, n,
                   1.0,
-                  A[0], n,
-                  B[0], n,
+                  (double *)A[0], n,
+                  (double *)B[0], n,
                   0.0,
-                  C[0], n);
+                  (double *)C[0], n);
    }
    else if (sizeof(MATRIX_TYPE) == sizeof(float))
    {
